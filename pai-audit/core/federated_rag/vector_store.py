@@ -54,6 +54,7 @@ class VectorStore:
     def add(self, documents: List[Document], embeddings: np.ndarray) -> None:
         """
         Add documents with their embeddings to the store.
+        Also syncs to FedCtx vector store if available.
 
         Args:
             documents: List of Document objects.
@@ -92,6 +93,30 @@ class VectorStore:
         self._documents = list(documents)
         self._build_index(embeddings)
         logger.info("Indexed %d documents (dim=%d)", len(documents), embeddings.shape[1])
+
+        # Sync to FedCtx vector store
+        try:
+            from core.grpc_client import get_fedctx_client
+            client = get_fedctx_client()
+            if client.available:
+                for i, doc in enumerate(documents):
+                    client.vector_insert(
+                        f"pai::{doc.doc_id}",
+                        embeddings[i].tolist(),
+                        metadata={
+                            "doc_id": doc.doc_id,
+                            "title": doc.title,
+                            "source": doc.source,
+                            "type": "charity_document",
+                        },
+                    )
+                client.audit_append(
+                    event_type="vector_store_indexed",
+                    node_id="pai_server",
+                    metadata={"n_documents": str(len(documents))},
+                )
+        except (ImportError, Exception):
+            pass
 
     def search(
         self,

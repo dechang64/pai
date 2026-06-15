@@ -335,11 +335,45 @@ class FederatedEmbeddingTrainer:
         """
         FedAvg aggregation: weighted average of client weight updates.
 
+        FedCtx integration: when unified-fl-backend is available, delegates
+        aggregation to the Rust server (supports FedAvg/FedProx/EWA + DP).
+        Falls back to local Python FedAvg when FedCtx is unavailable.
+
         Args:
             updates: List of (weights, num_samples) tuples.
         """
         assert self._global_model is not None
 
+        # Try FedCtx aggregation
+        try:
+            from core.grpc_client import get_fedctx_client
+            client = get_fedctx_client()
+            if client.available:
+                for i, (weights, n_samples) in enumerate(updates):
+                    flat_params = torch.cat([p.flatten() for p in weights.values()]).numpy()
+                    client.fl_submit_update(
+                        client_id=f"pai_client_{i}",
+                        round_num=0,
+                        parameters=flat_params.tolist(),
+                        num_samples=n_samples,
+                    )
+                agg_resp = client.fl_aggregate(strategy="fedavg")
+                if agg_resp and agg_resp.get("parameters"):
+                    global_params = torch.tensor(agg_resp["parameters"], dtype=torch.float32)
+                    offset = 0
+                    aggregated = OrderedDict()
+                    for key in self._global_model.state_dict():
+                        shape = self._global_model.state_dict()[key].shape
+                        size = self._global_model.state_dict()[key].numel()
+                        aggregated[key] = (global_params[offset:offset + size].reshape(shape)
+                                           .to(self._global_model.state_dict()[key].dtype))
+                        offset += size
+                    self._global_model.load_state_dict(aggregated)
+                    return
+        except (ImportError, Exception):
+            pass  # Fall through to local aggregation
+
+        # Local fallback: Python FedAvg
         total_samples = sum(n for _, n in updates)
         if total_samples == 0:
             return
