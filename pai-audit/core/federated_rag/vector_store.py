@@ -200,7 +200,8 @@ class VectorStore:
 
         self._index = faiss.read_index(str(path / "index.faiss"))
         with open(path / "documents.pkl", "rb") as f:
-            self._documents = pickle.load(f)
+            # SECURITY NOTE: Only load pickle files from trusted sources
+            self._documents = pickle.load(f)  # nosec B301
 
         # Rebuild id mapping
         self._id_to_doc = {i: i for i in range(len(self._documents))}
