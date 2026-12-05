@@ -16,6 +16,10 @@
 
 PAI uses **Federated Retrieval-Augmented Generation (Federated RAG)** to ground every AI recommendation in verified institutional knowledge while ensuring sensitive data never leaves local servers. It uniquely unifies investment optimization, grant recommendations, and impact measurement into a **closed-loop system** where real-world outcomes continuously improve future decisions.
 
+> **Positioning:** like our FOMC flows study, the contribution is *asset
+> allocation for charitable capital — where the money goes and what impact
+> it buys*, with the RAG/LLM stack serving as measurement infrastructure.
+
 **Key stat:** A pre-registered experiment (White et al., 2026, N=1,949) showed LLM-based dialogue increases effective charitable donations by **45.9%** — the strongest causal evidence to date that AI can accelerate giving.
 
 ---
