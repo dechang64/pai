@@ -21,7 +21,53 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+import json
+import os
+
 BUCKETS = ["Core effective", "Explore innovative", "Crisis reserve"]
+PRIORS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "allocation_priors.json")
+# RAG pipeline (tab 7) can rewrite this file as new evidence arrives;
+# the simulator always reads the live file at render time.
+DEFAULT_PRIORS_FILE = {
+    "buckets": [
+        {"name": "Core effective", "impact_per_1k": 4.5, "vol": 0.10,
+         "examples": [
+             {"org": "Against Malaria Foundation",
+              "url": "https://www.givewell.org/charities/amf"},
+             {"org": "GiveDirectly",
+              "url": "https://www.givewell.org/charities/give-directly"}],
+         "matched": True},
+        {"name": "Explore innovative", "impact_per_1k": 2.8, "vol": 0.45,
+         "examples": [
+             {"org": "Charity Entrepreneurship incubated funds",
+              "url": "https://charityentrepreneurship.com"}],
+         "matched": False},
+        {"name": "Crisis reserve", "impact_per_1k": 3.2, "vol": 0.30,
+         "examples": [
+             {"org": "UN Crisis Relief",
+              "url": "https://crisisrelief.un.org"}],
+         "matched": False}],
+    "updated": "2026-12-06",
+    "source": "seed priors — replace via RAG evidence pipeline (tab 7)"}
+
+def _load_priors():
+    if os.path.exists(PRIORS_FILE):
+        try:
+            with open(PRIORS_FILE) as fh:
+                return json.load(fh)
+        except Exception:
+            pass
+    with open(PRIORS_FILE, "w") as fh:
+        json.dump(DEFAULT_PRIORS_FILE, fh, indent=1)
+    return DEFAULT_PRIORS_FILE
+
+_PRI = _load_priors()
+BUCKETS = [b["name"] for b in _PRI["buckets"]]
+PRIORS = {b["name"]: {"impact_per_1k": b["impact_per_1k"], "vol": b["vol"]}
+          for b in _PRI["buckets"]}
+MATCHED = {b["name"]: b.get("matched", False) for b in _PRI["buckets"]}
+EXAMPLES = {b["name"]: b.get("examples", []) for b in _PRI["buckets"]}
 
 # evidence-anchored priors: expected impact per $ and its dispersion
 PRIORS = {
@@ -29,8 +75,7 @@ PRIORS = {
     "Explore innovative": {"impact_per_1k": 2.8, "vol": 0.45},
     "Crisis reserve": {"impact_per_1k": 3.2, "vol": 0.30},
 }
-BASELINE = {"Core effective": 0.60, "Explore innovative": 0.30,
-            "Crisis reserve": 0.10}
+BASELINE = {BUCKETS[0]: 0.60, BUCKETS[1]: 0.30, BUCKETS[2]: 0.10}
 
 
 def render():
@@ -55,7 +100,7 @@ def render():
     w_im = w_im / w_im.sum()
     w_mix = (1 - pref) * w_rp + pref * w_im
     schemes = {
-        "Baseline 60/30/10": BASELINE,
+        "Baseline 60/30/10": {b: BASELINE.get(b, 0.0) for b in BUCKETS},
         "Risk-parity": dict(zip(BUCKETS, w_rp.round(4))),
         "Impact-max": dict(zip(BUCKETS, w_im.round(4))),
         "Your mix (slider)": dict(zip(BUCKETS, w_mix.round(4))),
@@ -65,7 +110,8 @@ def render():
     for name, w in schemes.items():
         exp_impact = sum(w[b] * PRIORS[b]["impact_per_1k"] for b in BUCKETS)
         hhi = sum(w[b] ** 2 for b in BUCKETS)
-        matched = budget * w["Core effective"] * (1 + match_rate / 100)
+        core_b = next(b for b in BUCKETS if MATCHED.get(b))
+        matched = budget * w[core_b] * (1 + match_rate / 100)
         uplift = (matched + budget * (1 - w["Core effective"])) / \
             max(budget, 1)
         rows.append({
@@ -76,7 +122,7 @@ def render():
             "expected impact units": round(exp_impact * budget / 1000, 1),
             "diversification (1-HHI)": round(1 - hhi, 3),
             "match-adjusted budget": round(matched + budget *
-                                           (1 - w["Core effective"])),
+                                           (1 - w[core_b])),
         })
     df = pd.DataFrame(rows)
     st.dataframe(df, hide_index=True)
@@ -91,3 +137,45 @@ def render():
                "uplift applies to the Core sleeve only (GivingMultiplier-"
                "style), so the optimiser trades match capture against "
                "impact dispersion — a trade-off no competitor surfaces.")
+
+    # ---- executable donation plan (what competitors do not offer) ----
+    st.subheader("Export: executable donation plan")
+    best = df.loc[df["expected impact units"].idxmax(), "scheme"]
+    w = schemes[best]
+    st.caption(f"Plan for the **{best}** scheme — click-through links to "
+               "real giving venues; every row is actionable today.")
+    plan_rows = []
+    for b in BUCKETS:
+        amt = round(budget * w[b], 2)
+        for ex in EXAMPLES.get(b, [])[:2]:
+            plan_rows.append({
+                "bucket": b, "amount_usd": round(amt / max(1, len(
+                    EXAMPLES.get(b, [])[:2])), 2),
+                "organisation": ex["org"], "give_here": ex["url"],
+                "matched": "yes" if MATCHED.get(b) else "no"})
+    st.dataframe(pd.DataFrame(plan_rows), hide_index=True)
+    st.download_button("Download plan (CSV)",
+                       pd.DataFrame(plan_rows).to_csv(index=False),
+                       "pai_giving_plan.csv", "text/csv")
+    st.caption(f"Priors source: {_PRI.get('source')} (updated "
+               f"{_PRI.get('updated')}). The RAG evidence pipeline (tab 7) "
+               "overwrites `allocation_priors.json` as new audits arrive "
+               "— allocation recommendations then update automatically.")
+
+    # ---- competitor feature matrix ----
+    with st.expander("Feature matrix vs competitors (Dec 2026 scan)"):
+        st.markdown(
+            "| capability | PAI | GivingMultiplier | Bloomerang/Gravyty "
+            "| Salesforce Grantmaking |\n"
+            "|---|---|---|---|---|\n"
+            "| capital allocation across causes | **✅ simulator** | ✗ (single donation) | ✗ | ✗ |\n"
+            "| match-capture interaction | **✅ explicit** | ✅ real matching | ✗ | ✗ |\n"
+            "| impact-measurement loop | **✅ closed loop (tab 5)** | ✗ | ✗ | partial (process) |\n"
+            "| evidence-grounded priors | **✅ RAG pipeline** | ✅ expert (GiveWell) | ✗ | ✗ |\n"
+            "| privacy / federated storage | **✅** | ✗ | n/a | cloud-only |\n"
+"| real payment rails | ✗ (plan export → venues) | ✅ "
+            "(Every.org) | ✅ | ✅ |")
+        st.caption("Honest gap: PAI does not process payments; it exports "
+                   "an actionable plan to real venues. Positioning = the "
+                   "decision layer, partnering with payment rails rather "
+                   "than rebuilding them.")

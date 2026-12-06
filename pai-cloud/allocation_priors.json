@@ -1,0 +1,46 @@
+{
+ "buckets": [
+  {
+   "name": "Core effective",
+   "impact_per_1k": 4.5,
+   "vol": 0.1,
+   "examples": [
+    {
+     "org": "Against Malaria Foundation",
+     "url": "https://www.givewell.org/charities/amf"
+    },
+    {
+     "org": "GiveDirectly",
+     "url": "https://www.givewell.org/charities/give-directly"
+    }
+   ],
+   "matched": true
+  },
+  {
+   "name": "Explore innovative",
+   "impact_per_1k": 2.8,
+   "vol": 0.45,
+   "examples": [
+    {
+     "org": "Charity Entrepreneurship incubated funds",
+     "url": "https://charityentrepreneurship.com"
+    }
+   ],
+   "matched": false
+  },
+  {
+   "name": "Crisis reserve",
+   "impact_per_1k": 3.2,
+   "vol": 0.3,
+   "examples": [
+    {
+     "org": "UN Crisis Relief",
+     "url": "https://crisisrelief.un.org"
+    }
+   ],
+   "matched": false
+  }
+ ],
+ "updated": "2026-12-06",
+ "source": "seed priors \u2014 replace via RAG evidence pipeline (tab 7)"
+}
