@@ -11,7 +11,7 @@ cvxpy>=1.4.0
 
 # LLM Integration
 openai>=1.0.0
-anthropic>=0.8.0
+anthropic>=2.16.0
 litellm>=1.0.0
 
 # Federated RAG
