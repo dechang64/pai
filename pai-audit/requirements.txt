@@ -16,7 +16,7 @@ litellm>=1.0.0
 
 # Federated RAG
 sentence-transformers>=2.2.0
-faiss-cpu>=1.7.0
+faiss-cpu>=1.16.0
 
 # Optional: Federated Learning (reference from organoid-fl)
 # grpcio>=1.60.0
