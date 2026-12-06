@@ -8,7 +8,7 @@
 [![LOC](https://img.shields.io/badge/LOC-7%2C713-blue.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-*Prototype v0.4 · [Gates Foundation Grand Challenges 2026](https://gcgh.grandchallenges.org/challenge/artificial-intelligence-ai-accelerate-charitable-giving) · Project 3: AI to Accelerate Charitable Giving*
+*Prototype v0.5 · [Gates Foundation Grand Challenges 2026](https://gcgh.grandchallenges.org/challenge/artificial-intelligence-ai-accelerate-charitable-giving) · Project 3: AI to Accelerate Charitable Giving*
 
 ---
 
@@ -19,6 +19,13 @@ PAI uses **Federated Retrieval-Augmented Generation (Federated RAG)** to ground 
 > **Positioning:** like our FOMC flows study, the contribution is *asset
 > allocation for charitable capital — where the money goes and what impact
 > it buys*, with the RAG/LLM stack serving as measurement infrastructure.
+
+**v0.5 (Dec 2026):** new **🧮 Giving Allocation Simulator** — the
+market-scan gap: Bloomerang/Gravyty optimise donor *outreach*,
+GivingMultiplier does *matching*, Salesforce Grantmaking does *process*.
+Nobody optimises the *allocation* of charitable capital across causes
+(core / explore / crisis-reserve with match-uplift interaction). That is
+PAI's functional answer to the asset-allocation positioning.
 
 **Key stat:** A pre-registered experiment (White et al., 2026, N=1,949) showed LLM-based dialogue increases effective charitable donations by **45.9%** — the strongest causal evidence to date that AI can accelerate giving.
 

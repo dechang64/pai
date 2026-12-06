@@ -554,10 +554,10 @@ with col3:
 with col4:
     st.markdown('<div class="metric-card"><div class="metric-value">+45.9%</div><div class="metric-label">AI Boosts Effective Giving</div></div>', unsafe_allow_html=True)
 
-tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
+tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs([
     "📊 InvestOpt", "🤖 GiveSmart", "🎯 ImpactLens",
     "💡 GiveNudge", "🔄 Impact Loop",
-    "🔬 Rare Disease", "🔍 Federated RAG"
+    "🔬 Rare Disease", "🔍 Federated RAG", "🧮 Allocation Simulator"
 ])
 
 
@@ -1225,3 +1225,11 @@ st.markdown(f"""
     <a href="https://github.com/dechang64/pai">GitHub</a>
 </div>
 """, unsafe_allow_html=True)
+
+
+# ============================================================
+# TAB 8: Allocation Simulator — the 'where does the money go' layer
+# ============================================================
+with tab8:
+    from allocation_simulator import render as _render_alloc
+    _render_alloc()
